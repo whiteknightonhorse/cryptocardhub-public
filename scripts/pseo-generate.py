@@ -904,14 +904,17 @@ def build_cached_system_prompt() -> str:
     # Competitor facts the G36 allow-list already permits: without them the writer
     # cannot see them and invents the product (gemini page called a WebBank credit card custodial).
     _cf = [f for f in facts_lib.load_all()
-           if f["status"] == "current" and (f.get("applies_to") or {}).get("brand") in ("gemini", "coinbase")]
+           if f["status"] == "current" and (f.get("applies_to") or {}).get("brand") in ("gemini", "coinbase", "redotpay")]
     if _cf:
-        parts.append("\n## Competitor facts (issuer quotes; the ONLY source for Gemini/Coinbase claims)\n")
+        parts.append("\n## Competitor facts (issuer quotes; the ONLY source for Gemini/Coinbase/RedotPay claims)\n")
         for f in _cf:
             at = f["applies_to"]
             parts.append(f"- [{at['brand']} {at.get('product', '')}] {f['id']} = {f['value']} {f.get('unit') or ''}"
                          f" — \"{f['source_quote']}\"\n")
         parts.append("Describe a competitor ONLY from these rows; never infer custody, issuer or rates not listed here.\n")
+        parts.append("RedotPay: funds are added to a RedotPay account before spending. Never write that RedotPay is non-custodial, "
+                     "self-custody or spends from the reader's own wallet; never name a country or region where RedotPay is available; "
+                     "never print a RedotPay figure that is not in the rows above.\n")
 
     # ONE allow-list: the same function G36 checks against (money_gate).
     parts.append("\n## Money numbers you may print (G36 allow-list)\n"

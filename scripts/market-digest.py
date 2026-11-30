@@ -98,7 +98,13 @@ def entries_for(month: str) -> list[dict]:
             continue
         if first <= when <= last:
             out.append(row)
-    return sorted(out, key=lambda r: r["observed"])
+    seen, once = set(), []
+    for row in sorted(out, key=lambda r: r["observed"]):
+        key = (row.get("kind"), row.get("card"), row.get("summary"))
+        if key not in seen:  # the same open divergence journals daily
+            seen.add(key)
+            once.append(row)
+    return once
 
 
 def refuse(month: str, reason: str, count: int, write: bool) -> int:

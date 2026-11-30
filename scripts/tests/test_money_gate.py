@@ -260,6 +260,12 @@ def test_writer_prompt_carries_gemini_facts_literal():
     assert "Gas, EV & Transit 4%" in p and "WebBank" in p
 
 
+def test_writer_prompt_carries_redotpay_custody_and_prohibition_literals():
+    p = _pg().build_cached_system_prompt()
+    assert "to your RedotPay account" in p
+    assert "Never write that RedotPay is non-custodial" in p
+
+
 def _coinbase_queue(monkeypatch, facts):
     pg = _pg()
     monkeypatch.setattr(pg.facts_lib, "load_all", lambda: facts)

@@ -150,3 +150,21 @@ def test_the_month_defaults_to_the_one_that_just_ended(monkeypatch):
     assert (first, last) == (date(2026, 7, 1), date(2026, 7, 31))
     first, last = md.month_bounds("2026-02")
     assert last == date(2026, 2, 28)        # leap-year arithmetic, not 30 days
+
+
+def test_a_divergence_open_for_days_is_one_row_with_its_earliest_date(monkeypatch):
+    base = {"kind": "rates", "card": "etherfi", "source": "https://example.test/a"}
+    rows = [dict(base, observed=d, summary="core row 1: ours 3% vs issuer 2%")
+            for d in ("2026-11-17", "2026-11-18", "2026-11-19")]
+    rows.append(dict(base, observed="2026-11-20", summary="core row 2: ours 1% vs issuer 2%"))
+
+    class AC:
+        @staticmethod
+        def journal_since(days):
+            return rows
+
+    monkeypatch.setattr(md, "_checker", lambda: AC)
+    got = md.entries_for("2026-11")
+    assert len(got) == 2
+    assert got[0]["observed"] == "2026-11-17"
+    assert got[0]["summary"] == "core row 1: ours 3% vs issuer 2%"

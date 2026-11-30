@@ -152,6 +152,24 @@
     "title": "Crypto Card Cashback: Top Picks 2026",
     "url": "https://defycard.com/hub/crypto-card-cashback-top-picks/"
   },
+  "crypto-card-cashback-wrong-amount": {
+    "added": "2026-11-27",
+    "bucket": "help",
+    "bytes": 123677,
+    "description": "Crypto card cashback not matching expectations? Learn why ether.fi Cash rewards differ, troubleshoot declined transactions, and resolve missing cashback issues.",
+    "image": "/assets/pins/crypto-card-cashback-wrong-amount.jpg",
+    "title": "Why Your Crypto Card Cashback Amount Seems Wrong: Solutions",
+    "url": "https://defycard.com/help/crypto-card-cashback-wrong-amount/"
+  },
+  "crypto-card-fca-uk": {
+    "added": "2026-11-27",
+    "bucket": "geo",
+    "bytes": 73937,
+    "description": "Compare FCA-regulated crypto cards in the UK. ether.fi Cash offers 0% FX on USD/EUR and staked yields. MiCA-compliant. Learn tax implications for 2026.",
+    "image": "/assets/pins/crypto-card-fca-uk.jpg",
+    "title": "Best Crypto Card UK: FCA-Compliant Options 2026",
+    "url": "https://defycard.com/geo/crypto-card-fca-uk/"
+  },
   "crypto-card-for-advanced-defi-users": {
     "added": "2026-11-17",
     "bucket": "for",
@@ -165,7 +183,7 @@
     "added": "2026-11-17",
     "bucket": "for",
     "bytes": 280133,
-    "description": "Learn how a crypto card for Argentina inflation helps you preserve wealth against currency debasement. ether.fi Cash offers 0% FX on EUR (beta) and self-custody staking.",
+    "description": "Learn how a crypto card for Argentina inflation helps you preserve wealth against currency debasement. ether.fi Cash offers 0% FX on EUR and self-custody staking.",
     "image": "/assets/pins/crypto-card-for-argentina-inflation.jpg",
     "title": "Crypto Card for Argentina Inflation: Protect Purchasing Power",
     "url": "https://defycard.com/for/crypto-card-for-argentina-inflation/"
@@ -183,7 +201,7 @@
     "added": "2026-11-06",
     "bucket": "for",
     "bytes": 167233,
-    "description": "Use a crypto card for charitable donations and remittances. Send money home instantly with 0% FX fees and earn 3% cashback. Self-custody, compliant, and transparent.",
+    "description": "Use a crypto card for charitable donations and remittances. Send money home instantly with 0% FX fees on USD/EUR and earn 3% cashback. Self-custody, compliant, and transparent.",
     "image": "/assets/pins/crypto-card-for-charitable-giving.jpg",
     "title": "Crypto Card for Charitable Giving: Send Help with Instant Settlement",
     "url": "https://defycard.com/for/crypto-card-for-charitable-giving/"
@@ -206,6 +224,15 @@
     "title": "Crypto Card for Emergency Funds — When & How to Use It",
     "url": "https://defycard.com/for/crypto-card-for-emergency-fund/"
   },
+  "crypto-card-for-gbp-spending": {
+    "added": "2026-11-27",
+    "bucket": "for",
+    "bytes": 110724,
+    "description": "Spend crypto as GBP in the UK with top crypto cards. Compare cashback, FX fees, and features. Find the best card for your needs.",
+    "image": "/assets/pins/crypto-card-for-gbp-spending.jpg",
+    "title": "Crypto Card for GBP Spending: Top UK-Compatible Options",
+    "url": "https://defycard.com/for/crypto-card-for-gbp-spending/"
+  },
   "crypto-card-for-high-net-worth": {
     "added": "2026-11-14",
     "bucket": "for",
@@ -223,6 +250,15 @@
     "image": "/assets/pins/crypto-card-for-inflation-hedge.jpg",
     "title": "Crypto Card for Inflation Hedge: Spend & Hold ETH",
     "url": "https://defycard.com/for/crypto-card-for-inflation-hedge/"
+  },
+  "crypto-card-for-multi-currency": {
+    "added": "2026-11-28",
+    "bucket": "for",
+    "bytes": 127149,
+    "description": "Crypto card for Southeast Asia travel: 0% FX on EUR, 3% cashback. Perfect for Southeast Asia trips. No geo restrictions on merchant spending.",
+    "image": "/assets/pins/crypto-card-for-multi-currency.jpg",
+    "title": "Best Crypto Card for Multi-Currency Southeast Asia Travel",
+    "url": "https://defycard.com/for/crypto-card-for-multi-currency/"
   },
   "crypto-card-for-nigeria-naira": {
     "added": "2026-11-18",
@@ -263,11 +299,20 @@
   "crypto-card-for-sending-money-home": {
     "added": "2026-10-29",
     "bucket": "for",
-    "bytes": 119671,
+    "bytes": 126081,
     "description": "Send money home with zero FX on USD/EUR. Compare crypto cards for remittances—instant, secure, earn 3% cashback while you send.",
     "image": "/assets/pins/crypto-card-for-sending-money-home.jpg",
-    "title": "Crypto Card for Sending Money Home: 0% FX + Cashback",
+    "title": "Crypto Card for Sending Money Home: 0% FX on USD/EUR + Cashback",
     "url": "https://defycard.com/for/crypto-card-for-sending-money-home/"
+  },
+  "crypto-card-for-southeast-asia": {
+    "added": "2026-11-28",
+    "bucket": "for",
+    "bytes": 127599,
+    "description": "Best crypto cards for Southeast Asia. Compare ether.fi, Crypto.com, and more for FX fees, cashback, and spending in Thailand, Indonesia, Malaysia.",
+    "image": "/assets/pins/crypto-card-for-southeast-asia.jpg",
+    "title": "Crypto Card for Southeast Asia: Best Options for Travelers",
+    "url": "https://defycard.com/for/crypto-card-for-southeast-asia/"
   },
   "crypto-card-for-stablecoin-spending": {
     "added": "2026-11-05",
@@ -322,6 +367,15 @@
     "image": "/assets/pins/crypto-card-for-whales.jpg",
     "title": "Crypto card for whales: high-limit cards for $50k+ monthly spending",
     "url": "https://defycard.com/for/crypto-card-for-whales/"
+  },
+  "crypto-card-stopped-working-in-country": {
+    "added": "2026-11-28",
+    "bucket": "help",
+    "bytes": 95818,
+    "description": "Your crypto card was declined or stopped working? Learn why cards get country-blocked, how to check availability, and which cards work where.",
+    "image": "/assets/pins/crypto-card-stopped-working-in-country.jpg",
+    "title": "Why Your Crypto Card Stopped Working in Your Country",
+    "url": "https://defycard.com/help/crypto-card-stopped-working-in-country/"
   },
   "crypto-card-to-accumulate-bitcoin": {
     "added": "2026-11-08",
@@ -413,6 +467,24 @@
     "title": "Do I Need to Live in the US to Use ether.fi Cash?",
     "url": "https://defycard.com/faq/do-i-need-to-live-in-the-us-to-use-ether-fi-cash/"
   },
+  "does-ether-fi-cash-work-with-apple-pay": {
+    "added": "2026-11-29",
+    "bucket": "faq",
+    "bytes": 117876,
+    "description": "Does ether.fi Cash support Apple Pay? Learn about card type, payment compatibility, and alternatives for contactless payments.",
+    "image": "/assets/pins/does-ether-fi-cash-work-with-apple-pay.jpg",
+    "title": "Does Ether.fi Cash Work With Apple Pay?",
+    "url": "https://defycard.com/faq/does-ether-fi-cash-work-with-apple-pay/"
+  },
+  "ether-fi-cash-mica": {
+    "added": "2026-11-26",
+    "bucket": "geo",
+    "bytes": 79002,
+    "description": "How the ether.fi Cash card lets UK crypto holders spend assets without selling. Non-custodial design, up to 3% cashback, 0% FX on USD/EUR equivalents.",
+    "image": "/assets/pins/ether-fi-cash-mica.jpg",
+    "title": "ether.fi Cash Card in the UK: MiCA-Compliant Crypto Spending",
+    "url": "https://defycard.com/geo/ether-fi-cash-mica/"
+  },
   "gemini-card-review": {
     "added": "2026-10-20",
     "bucket": "reviews",
@@ -426,7 +498,7 @@
     "added": "2026-11-07",
     "bucket": "faq",
     "bytes": 301813,
-    "description": "How does 0% FX fee work on ether.fi? The issuer adds no markup on qualifying conversions. Check the EUR beta line and cashback bands before you spend.",
+    "description": "How does 0% FX fee work on ether.fi? The issuer adds no markup on qualifying conversions in USD and EUR. Check the currency list and cashback bands before you spend.",
     "image": "/assets/pins/how-does-0-fx-fee-work-on-ether-fi.jpg",
     "title": "How does 0% FX fee work on ether.fi?",
     "url": "https://defycard.com/faq/how-does-0-fx-fee-work-on-ether-fi/"
@@ -566,6 +638,15 @@
     "title": "How to Connect Wallet to Ether.fi Cash Card in 3 Steps",
     "url": "https://defycard.com/how-to/how-to-connect-wallet-to-ether-fi-cash/"
   },
+  "how-to-convert-cashback-to-eth": {
+    "added": "2026-11-29",
+    "bucket": "how-to",
+    "bytes": 87520,
+    "description": "Step-by-step guide: convert your ether.fi Cash cashback to ETH. Track earnings, maximize yield. Your self-custody crypto card rewards.",
+    "image": "/assets/pins/how-to-convert-cashback-to-eth.jpg",
+    "title": "How to Convert Cashback to ETH — ether.fi Cash Tutorial",
+    "url": "https://defycard.com/how-to/how-to-convert-cashback-to-eth/"
+  },
   "how-to-dispute-crypto-card-transaction": {
     "added": "2026-10-30",
     "bucket": "how-to",
@@ -651,7 +732,7 @@
     "added": "2026-11-09",
     "bucket": "how-to",
     "bytes": 128341,
-    "description": "Get a crypto card in Australia in 5 steps. 0% FX on EUR (beta), up to 3% cashback. Full KYC guide for ether.fi, Crypto.com, and alternatives.",
+    "description": "Get a crypto card in Australia in 5 steps. 0% FX on EUR, up to 3% cashback. Full KYC guide for ether.fi, Crypto.com, and alternatives.",
     "image": "/assets/pins/how-to-get-a-crypto-card-in-australia.jpg",
     "title": "How to Get a Crypto Card in Australia",
     "url": "https://defycard.com/how-to/how-to-get-a-crypto-card-in-australia/"
@@ -745,6 +826,15 @@
     "image": "/assets/pins/how-to-import-ether-fi-transactions-koinly.jpg",
     "title": "How to Import Ether.fi Transactions to Koinly: Complete Tax Tracking Guide",
     "url": "https://defycard.com/how-to/how-to-import-ether-fi-transactions-koinly/"
+  },
+  "how-to-maximize-crypto-com-cashback": {
+    "added": "2026-11-29",
+    "bucket": "how-to",
+    "bytes": 132864,
+    "description": "Learn how to maximize crypto.com card cashback with tier strategies, category optimization, and staking rewards. Earn more while spending crypto.",
+    "image": "/assets/pins/how-to-maximize-crypto-com-cashback.jpg",
+    "title": "How to Maximize Crypto.com Cashback: Rewards Strategies & Spending Tips",
+    "url": "https://defycard.com/how-to/how-to-maximize-crypto-com-cashback/"
   },
   "how-to-migrate-from-crypto-com-card": {
     "added": "2026-11-02",
@@ -845,6 +935,15 @@
     "title": "How to Stake ETH on ether.fi",
     "url": "https://defycard.com/how-to/how-to-stake-eth-on-ether-fi/"
   },
+  "how-to-stake-for-higher-card-rewards": {
+    "added": "2026-11-30",
+    "bucket": "how-to",
+    "bytes": 232595,
+    "description": "Learn how to stake for higher card rewards with ether.fi Cash. Step-by-step guide to earn up to 3% cashback while keeping control of your crypto.",
+    "image": "/assets/pins/how-to-stake-for-higher-card-rewards.jpg",
+    "title": "How to Stake for Higher Card Rewards",
+    "url": "https://defycard.com/how-to/how-to-stake-for-higher-card-rewards/"
+  },
   "how-to-switch-from-gnosis-pay-to-ether-fi": {
     "added": "2026-11-03",
     "bucket": "how-to",
@@ -871,6 +970,15 @@
     "image": "/assets/pins/how-to-track-crypto-card-spending-for-taxes.jpg",
     "title": "How to Track Crypto Card Spending for Taxes",
     "url": "https://defycard.com/how-to/how-to-track-crypto-card-spending-for-taxes/"
+  },
+  "how-to-track-crypto-cashback": {
+    "added": "2026-11-30",
+    "bucket": "how-to",
+    "bytes": 135098,
+    "description": "Learn how to track crypto cashback rewards in real-time. Monitor ether.fi, maximize Crypto.com rewards, and stake for higher card earnings.",
+    "image": "/assets/pins/how-to-track-crypto-cashback.jpg",
+    "title": "How to Track Crypto Cashback: Best Methods & Tools",
+    "url": "https://defycard.com/how-to/how-to-track-crypto-cashback/"
   },
   "how-to-transfer-balance-between-crypto-cards": {
     "added": "2026-11-04",
@@ -948,7 +1056,7 @@
     "added": "2026-10-25",
     "bucket": "faq",
     "bytes": 114652,
-    "description": "Learn if ether.fi Cash is available in your country. Check country restrictions, KYC requirements, and verify eligibility in 150+ jurisdictions.",
+    "description": "Learn if ether.fi Cash is available in your country. Check country restrictions, KYC requirements, and verify eligibility for your jurisdiction.",
     "image": "/assets/pins/is-ether-fi-available-in-my-country.jpg",
     "title": "Is Ether.fi Available in My Country?",
     "url": "https://defycard.com/faq/is-ether-fi-available-in-my-country/"
@@ -1024,6 +1132,24 @@
     "image": "/assets/pins/is-uploading-my-government-id-to-ether-fi-safe.jpg",
     "title": "Is uploading my government ID to ether.fi safe?",
     "url": "https://defycard.com/faq/is-uploading-my-government-id-to-ether-fi-safe/"
+  },
+  "nuri-card-alternative": {
+    "added": "2026-11-26",
+    "bucket": "help",
+    "bytes": 87007,
+    "description": "Nuri card discontinued? Find the best crypto card alternatives with cashback and self-custody. Compare ether.fi Cash, non-custodial options, and switching guide.",
+    "image": "/assets/pins/nuri-card-alternative.jpg",
+    "title": "Nuri Card Alternative: Best Crypto Cards After Discontinuation",
+    "url": "https://defycard.com/help/nuri-card-alternative/"
+  },
+  "what-crypto-card-does-not-require-kyc": {
+    "added": "2026-11-30",
+    "bucket": "faq",
+    "bytes": 133760,
+    "description": "Most crypto cards require KYC verification. Learn why, explore alternatives like ether.fi Cash, and discover the fastest identity-verification process for regulated cards.",
+    "image": "/assets/pins/what-crypto-card-does-not-require-kyc.jpg",
+    "title": "What Crypto Card Does Not Require KYC? Best Low-KYC Options 2026",
+    "url": "https://defycard.com/faq/what-crypto-card-does-not-require-kyc/"
   },
   "what-documents-do-i-need-for-kyc": {
     "added": "2026-10-27",
@@ -1114,6 +1240,15 @@
     "image": "/assets/pins/what-is-a-4337-wallet.jpg",
     "title": "What Is a 4337 Wallet?",
     "url": "https://defycard.com/learn/what-is-a-4337-wallet/"
+  },
+  "what-is-a-layer-2-crypto-card": {
+    "added": "2026-11-26",
+    "bucket": "learn",
+    "bytes": 239743,
+    "description": "Learn what layer 2 crypto cards are, how Scroll Network enables fast payments, MiCA regulation impacts card issuers, and why ether.fi Cash chose L2 infrastructure.",
+    "image": "/assets/pins/what-is-a-layer-2-crypto-card.jpg",
+    "title": "What Is a Layer 2 Crypto Card? Scroll, ether.fi & MiCA Explained",
+    "url": "https://defycard.com/learn/what-is-a-layer-2-crypto-card/"
   },
   "what-is-a-multi-chain-crypto-card": {
     "added": "2026-11-23",
