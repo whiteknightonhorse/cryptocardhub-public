@@ -152,7 +152,7 @@ Exported {date}: {n_facts} facts, {n_avail} availability rows.
 marketing, promo), applies_to (JSON string: tier, band, product...),
 value, unit, status (current or beta), verified_at, expires (re-check-by date),
 source_url (the issuer's page), source_quote (verbatim, max 200 chars), confidence
-(issuer_help, issuer_legal, issuer_blog, secondary). Affiliate-programme facts are
+(issuer_help, issuer_help_image, issuer_legal, issuer_blog, secondary); issuer_help_image marks a figure the issuer publishes only inside an image on its help page: DefyCard read it from the image, so its source_quote is a transcription and cannot be checked against page text. Affiliate-programme facts are
 not exported.
 
 `availability.csv`: card, jurisdiction, kind (country or us_state), available

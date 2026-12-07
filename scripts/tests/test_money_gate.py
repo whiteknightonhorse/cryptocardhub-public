@@ -243,7 +243,7 @@ def test_gate_reads_every_facts_file_not_only_etherfi():
     """Literals: the Gemini 300 USD monthly cap lives only in config/facts/gemini.yaml.
     Mutation: fact_rows() back on facts_lib.load() -> this goes red."""
     assert mg.unbacked("Gemini's 4% category is capped at $300 of spend a month.") == []
-    assert "$300" in mg.allowed_tokens()
+    assert "$300 (only in a sentence that names gemini)" in mg.allowed_tokens()
     assert mg.unbacked("Coinbase One Card caps rewards at $300 a month.") == ["$300"]
 
 
@@ -277,3 +277,43 @@ def test_coinbase_one_card_queued_only_with_a_current_product_one_fact(monkeypat
     assert "coinbase-one-card" not in _coinbase_queue(monkeypatch, [])
     fact = {"status": "current", "applies_to": {"brand": "coinbase", "product": "one"}}
     assert "coinbase-one-card" in _coinbase_queue(monkeypatch, [fact])
+
+
+def test_member_is_named_only_as_a_whole_word():
+    """CCH-MONEYGATE-01: member "one" (a disputed Coinbase fact) is not in "none"/"money"/"phone"."""
+    facts = [{"id": "t.rp", "value": 123456, "unit": "USD", "status": "current",
+              "applies_to": {"brand": "redotpay", "product": "card"}},
+             {"id": "t.cb", "value": "n/a", "unit": None, "status": "disputed",
+              "applies_to": {"brand": "coinbase", "product": "one"}}]
+    u = lambda t: mg.unbacked(t, facts=facts)
+    assert u("The table lists no tier, so we print none. Spending: 123,456 USD per transaction.") == []
+    assert u("Send money by phone: up to 123,456 USD per transaction.") == []
+    assert u("RedotPay cards, one of several, allow 123,456 USD per transaction.") == []
+    assert u("Coinbase One lists 123,456 USD per transaction.") == ["$123456"]
+    assert u("With the One plan you get 123,456 USD per transaction.") == ["$123456"]
+
+
+# --- CCH-GATES-02: a number is backed by a fact of the issuer the sentence names ---
+
+def test_etherfi_sentence_is_not_backed_by_another_issuers_rate():
+    assert mg.unbacked("ether.fi Cash pays 4.5% cashback on all spend.") == ["4.5%"]
+
+
+def test_cryptocom_sentence_is_backed_by_its_own_rate():
+    assert mg.unbacked("Crypto.com Obsidian pays 4.5% cashback.") == []
+
+
+def test_bybit_sentence_is_not_backed_by_etherfi_rate():
+    assert mg.unbacked("Bybit Card: up to 3% cashback.") == ["3%"]
+
+
+def test_etherfi_named_in_a_mixed_sentence_keeps_its_rate():
+    assert mg.unbacked("ether.fi Cash pays 3% cashback, Bybit pays less.") == []
+
+
+def test_brand_names_are_one_table():
+    import facts_lib as fl
+    for name, brand in [("Crypto.com", "cryptocom"), ("crypto.com", "cryptocom"), ("CRO", "cryptocom"),
+                        ("Gnosis Pay", "gnosispay"), ("ether.fi", "etherfi"), ("Ether.fi", "etherfi")]:
+        assert fl.brand_re(brand).search(name), (name, brand)
+    assert not fl.brand_re("cryptocom").search("cryptocom")

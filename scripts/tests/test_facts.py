@@ -419,10 +419,71 @@ def test_redotpay_facts_literals_and_dates():
     assert rp["redotpay.card.issuance_virtual"]["value"] == 10
     assert rp["redotpay.card.issuance_physical"]["value"] == 100
     assert rp["redotpay.card.merchant_transaction_fee"]["value"] == 1.5
-    for f in rp.values():
+    text_sourced = [f for f in rp.values() if "source_image_sha256" not in f]
+    assert len(text_sourced) == 10
+    for f in text_sourced:
         assert f["status"] == "current" and f["confidence"] == "issuer_help"
         assert f["source_url"].startswith("https://helpcenter.redotpay.com/")
         assert str(f["verified_at"]) == "2026-11-10" and str(f["expires"]) == "2027-02-08"
+
+
+_IMG_SHA = "1b4fd138d2d21da3af3278ee191ac8901487e5c2cfb3949a07102207f9b2488d"
+_IMG_VALUES = {
+    "redotpay.card.fx_default_currency": "waived",
+    "redotpay.card.fx_non_default_currency": 1.2,
+    "redotpay.card.crypto_conversion_fee": 1,
+    "redotpay.card.atm_fee_hkd_card": 2,
+    "redotpay.card.atm_fee_usd_card": 2,
+    "redotpay.card.atm_fee_usd_card_above_threshold": 3,
+    "redotpay.card.atm_fee_usd_card_threshold": 10000,
+    "redotpay.card.small_auth_fee": 0.2,
+    "redotpay.card.small_auth_threshold": 1,
+    "redotpay.card.declined_transaction_fee": 0.5,
+    "redotpay.card.virtual_replacement_first": 5,
+    "redotpay.card.virtual_replacement_subsequent": 10,
+    "redotpay.limit.per_transaction": 100000,
+    "redotpay.limit.daily_spend": 1000000,
+    "redotpay.limit.atm_withdrawal_count": "3 per day, 30 per month",
+    "redotpay.limit.atm_daily_hkd_card": 23000,
+    "redotpay.limit.atm_daily_usd_card": 3750,
+    "redotpay.limit.atm_monthly_hkd_card": 75000,
+    "redotpay.limit.atm_monthly_usd_card": 50000,
+    "redotpay.limit.atm_daily_usd_card_some_regions": 3000,
+    "redotpay.limit.atm_monthly_usd_card_some_regions": 10000,
+}
+_IMG_NEEDLES = dict(zip(_IMG_VALUES, [
+    "Waived", "1.20%", "1.00%", "2.00%", "≤ 10,000 USD: 2%", "> 10,000 USD: 3%", "≤ 10,000 USD: 2%",
+    "0.2 USD", "1.00 USD", "0.5 USD", "5.00 USD for the first update", "10.00 USD for each subsequent update",
+    "100,000 USD", "1,000,000 USD", "3 /Day 30 /Month", "23,000 HKD", "3,750 USD", "75,000 HKD", "50,000 USD",
+    "$3,000", "$10,000"]))
+
+
+def test_redotpay_image_facts_are_the_21_read_from_the_fee_table_image():
+    import hashlib
+    rp = {f["id"]: f for f in fl.load(_FACTS_DIR / "redotpay.yaml")}
+    img = [f for f in rp.values() if f["confidence"] == "issuer_help_image"]
+    assert len(img) == 21 and {f["id"] for f in img} == set(_IMG_VALUES)
+    png = ROOT / "taskloop/logs/CCH-REDOTPAY-08b/assets/article-image.png"
+    assert hashlib.sha256(png.read_bytes()).hexdigest() == _IMG_SHA
+    assert "20260707-182236.png" in (_FIXTURES / "redotpay-limits-fees-2026-11-30.html").read_text(encoding="utf-8")
+    tsv = (ROOT / "taskloop/logs/CCH-REDOTPAY-08b/transcript.tsv").read_text(encoding="utf-8")
+    for f in img:
+        assert f["source_image_sha256"] == _IMG_SHA
+        assert str(f["verified_at"]) == "2026-11-30" and str(f["expires"]) == "2027-02-08"
+        assert f["status"] == "current"
+        assert f["value"] == _IMG_VALUES[f["id"]] and type(f["value"]) is type(_IMG_VALUES[f["id"]])
+        needle = _IMG_NEEDLES[f["id"]]
+        assert needle in f["source_quote"] and needle in tsv, f["id"]
+    assert rp["redotpay.card.merchant_transaction_fee"]["value"] == 1.5
+
+
+def test_image_confidence_without_a_sha256_is_refused():
+    row = {"id": "x.img", "value": 1, "unit": "%", "applies_to": {"brand": "redotpay"}, "source_url": "u",
+           "source_quote": "q", "verified_at": "2026-11-30", "expires": "2027-02-08", "status": "current",
+           "class": "fee", "confidence": "issuer_help_image"}
+    with pytest.raises(fl.FactError):
+        fl._validate(dict(row))
+    fl._validate(dict(row, source_image_sha256=_IMG_SHA))
 
 
 def test_redotpay_quotes_are_verbatim_in_the_saved_issuer_pages():
@@ -485,3 +546,11 @@ def test_fee_and_fx_facts_follow_the_2026_11_24_issuer_pages():
     assert facts["etherfi.rate.fx_added_fee.core"]["value"] == 0.5
     for f in facts.values():
         assert "376356" not in f["source_url"], f["id"]
+
+
+def test_money_gate_renders_a_million_without_exponent_and_ignores_snake_case_members():
+    import money_gate as mg
+    assert mg._fmt(1000000.0, "USD") == "$1000000" and mg._fmt(3750.0, "USD") == "$3750"
+    row = {"value": 1.2, "unit": "%", "applies_to": {"scope": "crypto_conversion"}}
+    other = {"applies_to": {"scope": "crypto_conversion"}}
+    assert mg._compatible(row, "redotpay.card.crypto_conversion_fee 1.2 %", [other])

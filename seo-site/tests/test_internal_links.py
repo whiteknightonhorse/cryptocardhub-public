@@ -51,7 +51,7 @@ EXPECTED_REDIRECTS = {
     "/reviews/coinbase-card/": "/reviews/coinbase-card-review/",
     "/how-to/apply-ether-fi-card/": "/how-to/how-to-set-up-ether-fi-cash/",
     "/education/crypto-card-guide/": "/learn/what-is-a-crypto-card/",
-    "/reviews/nuri-card/": "/help/nuri-card-alternative/",
+    "/reviews/nuri-card/": "/hub/crypto-card-comparison/",
     # CCH-SEO-09 — near-duplicate consolidation, operator decision 2026-10-20.
     "/learn/self-custody-spending-vs-exchange-spending/": "/learn/self-custody-card-vs-exchange-card/",
     "/how-to/how-to-use-crypto-card-for-travel/": "/how-to/how-to-use-crypto-card-abroad/",
@@ -77,6 +77,11 @@ EXPECTED_REDIRECTS = {
     "/for/crypto-card-for-turkey-lira/": "/geo/best-crypto-card-turkey/",
     "/how-to/how-to-get-a-crypto-card-in-india/": "/geo/best-crypto-card-india/",
     "/reviews/redotpay-complaints/": "/reviews/is-redotpay-legit/",
+    # CCH-AVAIL-06 - built on a false availability premise (Philippines is on the allow-list).
+    "/geo/best-crypto-card-philippines/": "/how-to/how-to-get-a-crypto-card-in-philippines/",
+    # CCH-ISSUERS-04 - pages built on a status premise no issuer fact backs.
+    "/compare/gnosis-pay-vs-metamask-card/": "/hub/crypto-card-comparison/",
+    "/help/crypto-com-discontinued-card-alternative/": "/hub/crypto-card-comparison/",
     # CCH-MONEY-05 - page built on an invented annual tier fee, operator decision 2026-11-25.
     "/faq/can-i-change-my-card-tier-after-signing-up/": "/faq/can-i-upgrade-or-downgrade-my-tier-later/",
     "/compare/crypto-card-cashback/": "/hub/crypto-card-cashback-top-picks/",
@@ -99,8 +104,8 @@ EXPECTED_REDIRECTS = {
     "/reviews/nexo-card-pros-and-cons/": "/reviews/nexo-card-review/",
     "/reviews/nexo-card-review-uk/": "/reviews/nexo-card-review/",
     "/reviews/ether-fi-cash-review-2026/": "/reviews/ether-fi-cash-review/",
-    "/reviews/gnosis-pay-card-review/": "/reviews/gnosis-pay-review/",
-    "/reviews/gnosis-pay-review-uk/": "/reviews/gnosis-pay-review/",
+    "/reviews/gnosis-pay-card-review/": "/reviews/is-gnosis-pay-legit/",
+    "/reviews/gnosis-pay-review-uk/": "/reviews/is-gnosis-pay-legit/",
     "/reviews/coinbase-card-review-2026/": "/reviews/coinbase-card-review/",
     "/reviews/coinbase-card-review-canada/": "/reviews/coinbase-card-review/",
     "/reviews/binance-card/": "/reviews/binance-card-review/",
@@ -114,6 +119,16 @@ EXPECTED_REDIRECTS = {
     "/for/crypto-card-for-travel/": "/compare/best-crypto-card-for-travel/",
     "/for/crypto-card-with-no-foreign-transaction-fee/": "/compare/best-crypto-card-no-foreign-transaction-fee/",
     "/faq/what-is-the-best-crypto-card-with-no-annual-fee/": "/compare/best-crypto-card-with-no-annual-fee/",
+    # CCH-REDOTPAY-13
+    "/compare/kast-vs-redotpay/": "/reviews/redotpay-review/",
+    "/compare/redotpay-vs-bybit-card/": "/reviews/redotpay-review/",
+    "/compare/redotpay-vs-crypto-com/": "/reviews/redotpay-review/",
+    "/compare/redotpay-vs-nexo-card/": "/reviews/redotpay-review/",
+    # CCH-ISSUERS-06 - pages built on a status or programme premise no issuer fact backs.
+    "/help/wirex-card-discontinued-alternative/": "/hub/crypto-card-comparison/",
+    "/help/nuri-card-alternative/": "/hub/crypto-card-comparison/",
+    "/how-to/how-to-earn-referral-bonus-crypto-com-card/": "/reviews/crypto-com-card-review/",
+    "/reviews/gnosis-pay-review/": "/reviews/is-gnosis-pay-legit/",
 }
 
 # CCH-SEO-03 — no same-topic live page: 410, never a 301 into a wrong topic.

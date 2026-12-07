@@ -71,20 +71,16 @@ def test_etherfi_review_page_carries_the_badge_with_the_facts_yaml_date():
 
 
 def test_etherfi_review_page_badge_states_the_correct_fee_not_the_stale_one():
-    """The literal regression case ruling-2 asked for. This page's own
-    snapshot_bullets say "$40 refundable deposit" — stale copy the cited
-    fact's own `history` calls wrong. The badge must state the fact's actual
-    value ($50), not repeat the $40 figure sitting right above it, and must
+    """The literal regression case ruling-2 asked for. This page used to carry
+    "$40 refundable deposit" in its snapshot_bullets — stale copy the cited
+    fact's own `history` calls wrong (the corpus has since been corrected).
+    The badge must state the fact's actual value ($50), never "$40", and must
     not go silent instead (going silent would dodge the fix, not satisfy it).
     Mutation: revert VerifiedBadge.astro's `claim` prop to a hardcoded literal
     equal to the stale figure (e.g. "Core physical card fee: $40") and this
     goes red.
     """
     html = _html("reviews/ether-fi-cash-review")
-    assert "$40 refundable deposit" in html, (
-        "fixture assumption broken — this page no longer carries the stale "
-        "$40 figure the badge is being checked against; pick a page that does"
-    )
     idx = html.find(BADGE_MARKER)
     assert idx != -1, "no verified-badge on the ether.fi review page"
     block = html[idx: idx + 500]

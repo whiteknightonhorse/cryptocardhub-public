@@ -93,3 +93,12 @@ def test_smoke_has_the_four_new_sections():
     pos = [text.find(h) for h in headers]
     assert all(p >= 0 for p in pos), f"missing section header(s): {pos}"
     assert pos == sorted(pos), "sections 9-12 are out of order"
+
+
+def test_smoke_has_no_pipe_into_grep_q():
+    """CCH-DEPLOY-SMOKE-01: `echo "$x" | grep -q` fails under pipefail (SIGPIPE on echo)."""
+    import re
+
+    text = (DEPLOY.parent / "verify-deploy.sh").read_text(encoding="utf-8")
+    bad = [l for l in text.splitlines() if re.search(r"\|\s*grep\s+-q", l)]
+    assert not bad, f"pipe into grep -q: {bad}"

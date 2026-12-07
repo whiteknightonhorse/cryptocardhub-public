@@ -153,7 +153,7 @@ def test_mutation_flip_netherlands_to_not_available_adds_reroute():
 def test_scan_flags_a_stale_ruby_claim_with_no_current_token():
     text = "Crypto.com's Ruby tier ($0 stake) gives 2 % cashback with no lock-in."
     findings = cc.scan_page_claims("test", text, current_tokens=set())
-    assert len(findings) == 1
+    assert [f["figure"] for f in findings] == ["$0", "2%"]  # one row per unbacked figure
     assert "ruby_tier" in findings[0]["keywords"]
 
 
@@ -174,7 +174,7 @@ def test_scan_still_flags_bare_cro_stake_and_dollar4k_without_brand_mention():
     # co-mention required for those two patterns.
     text = "If your $4k Jade stake drops 50%, you may downgrade to Ruby tier."
     findings = cc.scan_page_claims("test", text, current_tokens=set())
-    assert len(findings) == 1
+    assert [f["figure"] for f in findings] == ["$4k", "50%"]
     assert "four_k_stake" in findings[0]["keywords"]
 
 
@@ -188,7 +188,7 @@ def test_scan_still_flags_bare_cro_stake_and_dollar4k_without_brand_mention():
 def test_mutation_short_dollar_token_does_not_back_a_longer_stale_number():
     text = "Crypto.com's Jade tier (5% cashback at $400 CRO) beats the base tier."
     findings = cc.scan_page_claims("test", text, current_tokens={"$4"})
-    assert len(findings) == 1
+    assert [f["figure"] for f in findings] == ["5%", "$400"]
     assert findings[0]["keywords"] == "jade_tier,pct_cashback"
 
 
@@ -207,7 +207,7 @@ def test_mutation_short_percent_token_does_not_back_a_longer_percentage():
 
 def test_exact_token_still_backs_the_matching_sentence():
     text = "Crypto.com's PLUS tier costs $4.99/month for 3.5% cashback."
-    findings = cc.scan_page_claims("test", text, current_tokens={"$4"})
+    findings = cc.scan_page_claims("test", text, current_tokens={"$4.99", "3.5%"})
     assert findings == []
 
 
@@ -222,7 +222,7 @@ def test_mutation_cro_only_sentence_counts_as_brand_mention():
     text = ("**Key metric:** $400 CRO investment unlocks 5% cashback for "
             "12 months if you maintain the tier.")
     findings = cc.scan_page_claims("test", text, current_tokens=set())
-    assert len(findings) == 1
+    assert [f["figure"] for f in findings] == ["$400", "5%"]
     assert findings[0]["keywords"] == "pct_cashback"
 
 
@@ -268,7 +268,10 @@ def test_real_report_written_and_pages_untouched(tmp_path, monkeypatch):
     assert data["availability"]["India"] == "not stated"
     assert data["availability"]["Netherlands"] == "available"
     assert set(data["reroute"]) == {"best-crypto-card-india", "best-crypto-card-turkey"}
-    assert data["g46_unbacked_claims"] == 0
+    assert data["g46_unbacked_claims"] == 8
+    assert data["availability"]["Georgia"] == "available"
+    assert data["unverified"] == {}
+    assert "None — every availability fact is publishable" in md_text
 
 
 # ---------------------------------------------------------------------------
@@ -333,9 +336,25 @@ def test_mutation_removing_no_file_brand_stops_flagging_redotpay(monkeypatch):
     assert findings == []
 
 
+# MEASURE 5 of CCH-GATES-01, literal: (slug, figure, first 60 chars of the unit).
+# A row not listed = red; a listed row that is gone = red. These are the rows
+# handed to a pages card (CCH-ISSUERS), not accepted ones.
+_US_ROWS = [
+    ("$250", "| BASIC (Midnight) | Free | 1.5% back in BTC or CRO (unlimit"),
+    ("16%", "| PLUS (Ruby) | $4.99/month, or $49.90/year (16% off), or a "),
+]
+KNOWN_UNBACKED = sorted(
+    (f"best-crypto-card-{state}", fig, unit)
+    for state in ("georgia", "arizona", "nevada", "washington")
+    for fig, unit in _US_ROWS)
+
+
+def _rows(findings):
+    return sorted((f["slug"], f["figure"], f["snippet"][:60]) for f in findings)
+
+
 def test_g46_real_corpus_is_clean_across_all_seven_pages():
-    findings = cc.scan_g46_all_pages()
-    assert findings == [], findings
+    assert _rows(cc.scan_g46_all_pages()) == KNOWN_UNBACKED
 
 
 def test_g45_real_corpus_is_also_clean_across_all_seven_pages():
@@ -345,4 +364,64 @@ def test_g45_real_corpus_is_also_clean_across_all_seven_pages():
     for slug, jurisdiction in cc.PAGE_JURISDICTIONS.items():
         text = (cc.CONTENT / f"{slug}.md").read_text(encoding="utf-8")
         total += cc.scan_page_claims(slug, text, tokens.get(jurisdiction, set()))
-    assert total == [], total
+    assert _rows(total) == KNOWN_UNBACKED
+
+
+# ---------------------------------------------------------------------------
+# CCH-GATES-01 Law A/B: every figure of a unit must be a current token
+# ---------------------------------------------------------------------------
+
+def test_one_backed_figure_does_not_back_an_unbacked_one():
+    text = "Crypto.com Ruby pays 2 % cashback for EUR4.99 a month."
+    findings = cc.scan_page_claims("test", text, {"1.5%", "EUR4.99"})
+    assert len(findings) == 1
+    assert findings[0]["figure"] == "2%"
+
+
+def test_all_figures_backed_is_clean():
+    text = "Crypto.com Ruby pays 1.5 % cashback for EUR4.99 a month."
+    assert cc.scan_page_claims("test", text, {"1.5%", "EUR4.99"}) == []
+
+
+def test_short_dollar_token_does_not_back_four_thousand():
+    findings = cc.scan_page_claims("test", "Crypto.com Jade needs $4,000 staked.", {"$4"})
+    assert [f["figure"] for f in findings] == ["$4000"]
+
+
+def test_g46_a_token_of_a_brand_the_unit_does_not_name_backs_nothing():
+    brand_facts = {"cryptocom": [], "plasma": [], "etherfi": [
+        _base_fact(id="etherfi.x", **{"class": "rate", "value": 3, "unit": "%",
+                                      "applies_to": {"jurisdiction": "Testland"}})]}
+    findings = cc.scan_all_brand_claims(
+        "t", "Crypto.com pays 3% cashback.", "Testland", brand_facts)
+    assert [f["figure"] for f in findings] == ["3%"]
+
+
+def test_fact_tokens_cover_value_applies_to_strings_and_eur_usd_keys():
+    fact = _base_fact(**{"class": "fee", "value": 3.99, "unit": "EUR", "applies_to": {
+        "jurisdiction": "Testland", "fee": "EUR39.90/year or EUR4,500 staked",
+        "stake_eur": 450, "cap_usd": 750}})
+    assert cc._tokens_for_fact(fact) == {"EUR3.99", "EUR39.9", "EUR4500", "EUR450", "$750"}
+
+
+# ---------------------------------------------------------------------------
+# CCH-GATES-01 Law C: a non-publishable availability fact is "unverified"
+# ---------------------------------------------------------------------------
+
+def test_expired_netherlands_is_unverified_not_rerouted():
+    facts = copy.deepcopy(REAL_FACTS)
+    for f in facts:
+        if f["id"] == "cryptocom.availability.netherlands":
+            f["status"] = "expired"
+    assert "best-crypto-card-netherlands" in cc.unverified_slugs(facts)
+    assert "best-crypto-card-netherlands" not in cc.reroute_slugs(facts)
+
+
+def test_unchanged_netherlands_is_in_neither():
+    assert "best-crypto-card-netherlands" not in cc.unverified_slugs(REAL_FACTS)
+    assert "best-crypto-card-netherlands" not in cc.reroute_slugs(REAL_FACTS)
+
+
+def test_real_us_states_fact_current_so_no_unverified_slugs():
+    # CCH-ISSUERS-10: entity_us.pdf re-read 2026-12-02, only New York named -> current again.
+    assert cc.unverified_slugs(REAL_FACTS) == {}

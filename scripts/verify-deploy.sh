@@ -27,7 +27,7 @@ wrn() { echo "  ⚠ $*"; WARN=$((WARN+1)); }
 
 echo "=== 1. Homepage live ==="
 hdr=$(curl -sI -L "$ORIGIN/" 2>&1 | head -1)
-if echo "$hdr" | grep -qE "HTTP/.*\b200\b"; then
+if grep -qE "HTTP/.*\b200\b" <<<"$hdr"; then
   ok "homepage 200 ($hdr)"
 else
   err "homepage NOT 200: $hdr"
@@ -104,19 +104,19 @@ echo "  (sampled $sample_count of $(ls "$PSEO_DIR"/*.md 2>/dev/null | wc -l) tot
 echo ""
 echo "=== 5. Sticky mobile CTA ==="
 home_html=$(curl -s "$ORIGIN/")
-echo "$home_html" | grep -q "affiliate-sticky-bar" && ok "sticky CTA in homepage DOM" || err "no sticky CTA"
+grep -q "affiliate-sticky-bar" <<<"$home_html" && ok "sticky CTA in homepage DOM" || err "no sticky CTA"
 
 echo ""
 echo "=== 6. Affiliate URL on homepage ==="
-echo "$home_html" | grep -qE 'https://www\.ether\.fi/@defycard' && ok "ether.fi affiliate URL present" || err "no affiliate URL on homepage"
+grep -qE 'https://www\.ether\.fi/@defycard' <<<"$home_html" && ok "ether.fi affiliate URL present" || err "no affiliate URL on homepage"
 
 echo ""
 echo "=== 7. FTC disclosure visible ==="
-echo "$home_html" | grep -q "ftc-banner" && ok "FTC banner element present" || err "no FTC banner"
+grep -q "ftc-banner" <<<"$home_html" && ok "FTC banner element present" || err "no FTC banner"
 
 echo ""
 echo "=== 8. CSS tokens loaded ==="
-echo "$home_html" | grep -qE "tokens\.[a-f0-9]+\.css|src/styles/tokens" && ok "tokens.css linked" || wrn "could not detect tokens.css"
+grep -qE "tokens\.[a-f0-9]+\.css|src/styles/tokens" <<<"$home_html" && ok "tokens.css linked" || wrn "could not detect tokens.css"
 
 echo ""
 echo "=== 9. www -> apex 301 ==="
@@ -202,18 +202,18 @@ echo ""
 echo "=== 15. Cache-Control on static assets (CCH-SEO-29) ==="
 css=$(echo "$home_html" | grep -oE '/_astro/[^"]+\.css' | head -1)
 if [ -n "$css" ]; then
-  curl -sI "$ORIGIN$css" | grep -qi "^cache-control: public, max-age=31536000, immutable" && ok "$css immutable 1y" || err "$css lacks immutable Cache-Control"
+  hdr_c=$(curl -sI "$ORIGIN$css"); grep -qi "^cache-control: public, max-age=31536000, immutable" <<<"$hdr_c" && ok "$css immutable 1y" || err "$css lacks immutable Cache-Control"
 else
   err "no /_astro/ css href on homepage"
 fi
 asset=$(find "$DIST/assets" -type f \( -name '*.jpg' -o -name '*.png' -o -name '*.webp' -o -name '*.svg' \) 2>/dev/null | head -1)
 if [ -n "$asset" ]; then
   a_url="$ORIGIN/assets/${asset#$DIST/assets/}"
-  curl -sI "$a_url" | grep -qi "^cache-control: public, max-age=2592000" && ok "$a_url 30d" || err "$a_url lacks 30d Cache-Control"
+  hdr_c=$(curl -sI "$a_url"); grep -qi "^cache-control: public, max-age=2592000" <<<"$hdr_c" && ok "$a_url 30d" || err "$a_url lacks 30d Cache-Control"
 else
   wrn "no file under dist/assets to check"
 fi
-curl -sI "$ORIGIN/reviews/" | grep -qi "^cache-control:" && wrn "HTML carries a Cache-Control header (card says none)" || ok "HTML has no Cache-Control"
+hdr_c=$(curl -sI "$ORIGIN/reviews/"); grep -qi "^cache-control:" <<<"$hdr_c" && wrn "HTML carries a Cache-Control header (card says none)" || ok "HTML has no Cache-Control"
 
 echo ""
 echo "=========================================================="

@@ -25,6 +25,10 @@ unit:
   * a number already on the parent page (page-updates.py strengthens a page
     that exists — its own body is a source, a brand-new page has none).
 
+A fact of any other file backs a number only in a sentence (or within RADIUS) that names
+its own brand, and the ether.fi sources do not back a sentence that names only other
+brands (CCH-GATES-02, Law O0: value equality is not backing).
+
 Anything else is `unbacked_number:<token>`: the caller refuses, logs the
 reason, and does not write the file.
 
@@ -78,7 +82,7 @@ def _num(s: str) -> float:
 
 
 def _fmt(value: float, unit: str) -> str:
-    n = f"{value:g}"
+    n = f"{value:.12g}"  # :g prints 1e+06 for 1,000,000
     if unit == "%":
         return f"{n}%"
     if unit == "USD":
@@ -133,7 +137,9 @@ def fact_rows(facts: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]
         unit = _FACT_UNITS.get(f.get("unit") or "")
         if not unit:
             continue
-        rows.append({"value": float(v), "unit": unit, "applies_to": f.get("applies_to") or {}})
+        at = f.get("applies_to") or {}
+        rows.append({"value": float(v), "unit": unit, "applies_to": at,
+                     "brand": f.get("_brand")})
     return rows
 
 
@@ -179,16 +185,41 @@ def _compatible(row: dict[str, Any], window: str, all_rows: list[dict[str, Any]]
     """False when the window names a DIFFERENT member of a dimension this fact
     is scoped to — "Core physical card fee $100" against a $100 fact that
     applies to Luxe. A window that names no member at all is compatible: the
-    plan's own acceptance ("20–25 %" passes) is exactly that case.
+    plan's own acceptance ("20–25 %" passes) is exactly that case. A foreign member
+    counts only as a whole word, so the result is a subset of the old substring test.
     """
     w = window.lower()
     for dim, val in (row.get("applies_to") or {}).items():
         siblings = {_phrase(dim, r["applies_to"][dim]) for r in all_rows
                     if dim in (r.get("applies_to") or {})}
-        named = {p for p in siblings if p in w}
+        # snake_case members (scope: atm_monthly) are identifiers, never prose; they reach a
+        # window only as fact ids echoed in the writer prompt and would name a foreign member.
+        own = _phrase(dim, val)
+        # A sibling is named only as a whole word (+ optional plural s): "one" is not in "none"/"money".
+        named = {p for p in siblings if "_" not in p and (
+            p == own and p in w
+            or re.search(r"(?<![a-z0-9])" + re.escape(p) + r"s?(?![a-z0-9])", w))}
         if named and _phrase(dim, val) not in named:
             return False
     return True
+
+
+# --- who a number belongs to (M3/M4) ---------------------------------------
+
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+|\n")
+
+
+def _sentence(text: str, start: int, end: int) -> str:
+    """The sentence holding text[start:end]. `ether.fi`/`4.5` never break: the
+    split needs whitespace after the stop."""
+    lo, hi = 0, len(text)
+    for m in _SENTENCE_BREAK.finditer(text):
+        if m.end() <= start:
+            lo = m.end()
+        elif m.start() >= end:
+            hi = m.start()
+            break
+    return text[lo:hi]
 
 
 # --- the gate ---------------------------------------------------------------
@@ -207,13 +238,30 @@ def unbacked(text: str, parent_text: str = "", facts: list[dict[str, Any]] | Non
     # Decode here too: `tokens()` reports offsets into the DECODED text, and
     # the applies_to window is sliced out of it below.
     text = _JSON_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), text)
-    flat = _static_pairs() | _pairs(parent_text)
+    static = _static_pairs()
+    parent = _pairs(parent_text)
+    # every facts file names a brand, one without a numeric fact too ("Bybit")
+    brands = {f["_brand"] for f in facts if f.get("_brand")} | set(facts_lib.BRAND_NAMES)
     bad: list[str] = []
     for value, unit, start, end in tokens(text):
-        if (value, unit) in flat:
+        if (value, unit) in parent:
             continue
         window = text[max(0, start - RADIUS):end + RADIUS]
-        cands = [r for r in rows if r["value"] == value and r["unit"] == unit]
+        sent = _sentence(text, start, end)
+
+        def named(b: str) -> bool:
+            rx = facts_lib.brand_re(b)
+            return bool(rx.search(sent) or rx.search(window))
+
+        # M4: ether.fi's sources back a number unless the sentence is about other brands only.
+        etherfi_ok = named("etherfi") or not any(
+            facts_lib.brand_re(b).search(sent) for b in brands if b != "etherfi")
+        if (value, unit) in static and etherfi_ok:
+            continue
+        # M3: a fact backs a number only inside a sentence (or radius) naming its own brand.
+        cands = [r for r in rows if r["value"] == value and r["unit"] == unit
+                 and (etherfi_ok if r["brand"] == "etherfi"
+                      else not r["brand"] or named(r["brand"]))]
         if any(_compatible(r, window, members) for r in cands):
             continue
         token = _fmt(value, unit)
@@ -226,9 +274,21 @@ def allowed_tokens(facts: list[dict[str, Any]] | None = None) -> list[str]:
     """Every money token the gate accepts on a NEW page, rendered as `unbacked()`
     renders them, sorted. The writer prompt prints this list, so the writer and
     the gate read ONE function (LAW #ONE-PLACE). Parent-page numbers are not
-    included: a brand-new page has no parent."""
-    pairs = _static_pairs() | {(r["value"], r["unit"]) for r in fact_rows(facts)}
-    return sorted({_fmt(v, u) for v, u in pairs}, key=lambda t: (t[-1] in "%", t))
+    included: a brand-new page has no parent. ether.fi and static tokens are bare;
+    every other token carries the brand a sentence must name to use it (M6)."""
+    bare = _static_pairs()
+    only: dict[tuple[float, str], set[str]] = {}
+    for r in fact_rows(facts):
+        key = (r["value"], r["unit"])
+        if r["brand"] == "etherfi" or not r["brand"]:
+            bare.add(key)
+        else:
+            only.setdefault(key, set()).add(r["brand"])
+    out = {_fmt(*k): _fmt(*k) for k in bare}
+    for k, bs in only.items():
+        if k not in bare:
+            out[_fmt(*k)] = f"{_fmt(*k)} (only in a sentence that names {' or '.join(sorted(map(facts_lib.brand_display, bs)))})"
+    return [out[t] for t in sorted(out, key=lambda t: (t[-1] in "%", t))]
 
 
 def reasons(bad: Iterable[str]) -> list[str]:

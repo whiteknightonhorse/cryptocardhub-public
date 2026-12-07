@@ -35,7 +35,7 @@ def _writer_safe_section() -> str:
     affiliate block to the next section. Backtick spans are the BANNED strings
     (quoted so the writer can recognise them) and are not claims."""
     p = pg.build_cached_system_prompt()
-    sec = p[p.index("## Affiliate-program facts"):p.index("## Competitor & marketing context")]
+    sec = p[p.index("## Affiliate-program facts"):p.index("## No forecasts")]
     return re.sub(r"`[^`]*`", "", sec)
 
 
@@ -321,3 +321,11 @@ def test_open_cohort_row_with_competitor_question_never_reaches_the_writer(monke
     assert ref["reasons"] == ["off_issuer"]
     out = capsys.readouterr().out
     assert '"gate": "selector"' in out and '"slug": "crypto-com-eu"' in out
+
+
+def test_writer_prompt_forbids_forecasts():
+    p = pg.build_cached_system_prompt()
+    assert "Never promise a DefyCard tool" in p
+    assert "no forecast, no future date" in p
+    assert "time-bound" not in p
+    assert "country expansion" not in p

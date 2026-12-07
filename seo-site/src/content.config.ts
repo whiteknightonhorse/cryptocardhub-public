@@ -57,6 +57,8 @@ const pseo = defineCollection({
     pattern: z.string(),
     // CCH-MEDIUM-01: G37b (sales style-lint) verdict; read by scripts/build-markdown.js for /feed/pages.json
     medium_eligible: z.boolean().optional(),
+    // CCH-NOINDEX-01: `<meta robots noindex, follow>` + left out of the sitemap while the page is rewritten.
+    noindex: z.boolean().default(false),
     // News-bucket only (optional for backward compat with hub/compare/etc.)
     // Populated by scripts/news-ingest.py — never by the static keyword
     // generator. Required for NewsArticle schema rendering + visible

@@ -12,6 +12,7 @@ CLI: scripts/facts-render.py.
 """
 from __future__ import annotations
 
+import functools
 import re
 from pathlib import Path
 from typing import Any
@@ -25,7 +26,7 @@ VALID_STATUS = {"current", "expired", "disputed", "beta"}
 VALID_CLASS = {
     "availability", "rate", "fee", "limit", "affiliate", "feature", "promo", "marketing",
 }
-VALID_CONFIDENCE = {"issuer_help", "issuer_legal", "issuer_blog", "secondary"}
+VALID_CONFIDENCE = {"issuer_help", "issuer_help_image", "issuer_legal", "issuer_blog", "secondary"}
 REQUIRED_FIELDS = (
     "id", "value", "unit", "applies_to", "source_url", "source_quote",
     "verified_at", "expires", "status", "class", "confidence",
@@ -53,6 +54,26 @@ CLASS_TITLE = {
 }
 
 
+# LAW M2 (CCH-GATES-02): the ONE table of how a brand is written in prose, as
+# (regex, display name). Every facts file not listed is named by its stem.
+# money_gate and cryptocom_claims read this.
+BRAND_NAMES = {
+    "etherfi": (r"ether\.?fi", "ether.fi"),
+    "cryptocom": (r"crypto\.com|\bCRO\b", "Crypto.com"),
+    "gnosispay": (r"gnosis ?pay", "Gnosis Pay"),
+}
+
+
+@functools.lru_cache(maxsize=None)
+def brand_re(brand: str) -> re.Pattern[str]:
+    rx = BRAND_NAMES.get(brand, (rf"\b{re.escape(brand)}\b",))[0]
+    return re.compile(rx, re.IGNORECASE)
+
+
+def brand_display(brand: str) -> str:
+    return BRAND_NAMES.get(brand, (None, brand))[1]
+
+
 class FactError(ValueError):
     """A fact record fails schema validation."""
 
@@ -74,6 +95,9 @@ def _validate(fact: dict[str, Any]) -> None:
     # 15% on food" survived four months past its own end date).
     if (fact["class"] == "promo" or fact["status"] == "beta") and not fact.get("expires"):
         raise FactError(f"{fid}: class/status requires 'expires' but none is set")
+    if fact["confidence"] == "issuer_help_image" and not re.fullmatch(
+            r"[0-9a-f]{64}", str(fact.get("source_image_sha256") or "")):
+        raise FactError(f"{fid}: issuer_help_image needs source_image_sha256 (64 lowercase hex)")
     quote = fact.get("source_quote") or ""
     if len(quote) > MAX_QUOTE_LEN:
         raise FactError(f"{fid}: source_quote exceeds {MAX_QUOTE_LEN} chars ({len(quote)})")
@@ -105,6 +129,7 @@ def load_all(facts_dir: Path = DEFAULT_FACTS_PATH.parent) -> list[dict[str, Any]
             if fact["id"] in seen:
                 raise FactError(f"{fact['id']}: duplicate id across files ({path.name})")
             seen.add(fact["id"])
+            fact["_brand"] = path.stem  # LAW M1: the brand of a fact is its file's stem
             out.append(fact)
     return out
 

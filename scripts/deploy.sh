@@ -11,7 +11,7 @@
 # Exits non-zero on any failure (no partial deploy).
 set -euo pipefail
 
-ROOT=/home/cryptocardhub
+ROOT="${ROOT:-/home/cryptocardhub}"
 SEO=$ROOT/seo-site
 WEB=/var/www/defycard.com/html
 
@@ -31,6 +31,40 @@ tg.alert(f"[deploy][FAILED] rc={sys.argv[1]} step={sys.argv[2]}")
 ' "$rc" "$BASH_COMMAND" 2>/dev/null || true
 }
 trap _alert_deploy_failure EXIT
+
+# T-CCH-ENGINE-05: a taskloop tick holds state/tick.lock (flock on its fd 9) for
+# its whole life and its cards build the site; a deploy building at the same
+# moment dies with ENOENT dist/chunks. T-CCH-ENGINE-06: the tick also starts at
+# :15:00 and wins the race, so the deploy WAITS in line (DEPLOY_WAIT_S, env only,
+# default 3500) instead of skipping the hour. Opened READ-ONLY (never `>`): the file's mtime is
+# what the fleet reads as "a tick started". Held on fd 8 until the script exits,
+# so a tick starting mid-deploy fails its own `flock -n` and runs next cron pass.
+# Absent lock file -> deploy as before. DEPLOY_FORCE=1 (manual) skips the check.
+TICK_LOCK="${DEPLOY_TICK_LOCK:-$HOME/taskloop/state/tick.lock}"
+if [ "${DEPLOY_FORCE:-}" = 1 ]; then
+  echo "deploy: DEPLOY_FORCE=1, tick lock check skipped"
+elif [ -e "$TICK_LOCK" ]; then
+  # T-CCH-ENGINE-06: single waiter (own lock, fd 7), then wait for the tick.
+  DEPLOY_LOCK="${DEPLOY_LOCK:-$ROOT/logs/deploy.lock}"
+  mkdir -p "$(dirname "$DEPLOY_LOCK")"
+  exec 7>>"$DEPLOY_LOCK"
+  if ! flock -n 7; then
+    echo "deploy skipped: another deploy is waiting or running"
+    trap - EXIT
+    exit 0
+  fi
+  exec 8<"$TICK_LOCK"
+  if ! flock -n 8; then
+    echo "deploy waiting: tick running"
+    _w0=$SECONDS
+    if ! flock -w "${DEPLOY_WAIT_S:-3500}" 8; then
+      echo "deploy skipped: tick running (waited $((SECONDS - _w0)) s)"
+      trap - EXIT
+      exit 0
+    fi
+    echo "deploy started after wait $((SECONDS - _w0)) s"
+  fi
+fi
 
 # Load .env
 if [ -f "$ROOT/.env" ]; then
@@ -77,7 +111,7 @@ echo "==> [0/5] sync YT publish_log → seo-site/src/content/videos/"
 # IMPORTANT: must use the venv python — system python3 lacks google-auth /
 # googleapiclient and falls through to "skip every video as deleted",
 # emptying the videos collection. (Burned operator 2026-05-08; see Y36.)
-PYBIN=/home/cryptocardhub/video-generator/venv/bin/python
+PYBIN="$ROOT/video-generator/venv/bin/python"
 "$PYBIN" "$ROOT/scripts/sync-yt-videos.py" 2>&1 | tail -20 || true
 
 echo ""

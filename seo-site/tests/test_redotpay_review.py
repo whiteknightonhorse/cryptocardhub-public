@@ -12,8 +12,8 @@ BAD = re.compile(
     r"(?i)non-custod|self-custod|custodial|vault|metamask|ledger|seed phrase|private key"
     r"|\bVisa\b|cashback is|~2|2026-08-13|Canada|Japan|Hong Kong|Australia|South Korea|EEA|LATAM"
 )
-MUST = ["to your RedotPay account", "including the United States and Singapore", "2026-11-10"]
-MUST_NOT = ["self-custody wallet required", "US, Canada", "Japan, Singapore"]
+MUST = ["to your RedotPay account", "including the United States and Singapore", "2026-11-10", "1.2% on a transaction in a currency other than"]
+MUST_NOT = ["self-custody wallet required", "US, Canada", "Japan, Singapore", "We have not verified those figures"]
 MUST2 = ["to your RedotPay account", "including the United States and Singapore", "2026-11-10", "does not certify"]
 MUST_NOT2 = ["never holds", "cannot steal", "All checks pass", "RedotPay is legit.", "RedotPay is legitimate",
              "funds are untouched", "2026-05-19"]
@@ -107,5 +107,5 @@ def test_legit_controls():
 def test_controls():
     assert bad_source("intro: RedotPay is non-custodial") != []
     assert bad_source("related_clusters: [self-custody]\nimages: [Canada]") == []
-    assert bad_surface("to your RedotPay account including the United States and Singapore 2026-11-10 Americas: US, Canada") == ["US, Canada"]
+    assert bad_surface("to your RedotPay account including the United States and Singapore 2026-11-10 1.2% on a transaction in a currency other than Americas: US, Canada") == ["US, Canada"]
     assert bad_md("RedotPay is non-custodial") != []

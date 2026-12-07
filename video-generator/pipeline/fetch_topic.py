@@ -116,7 +116,6 @@ _CONVERTING_SLUGS: frozenset[str] = frozenset({
     "crypto-card-with-cashback",
     "defi-crypto-card",
     "ether-fi-cash-review",
-    "gnosis-pay-review",
     "is-ether-fi-cash-safe",
     "is-redotpay-legit",
     "uphold-card-review",

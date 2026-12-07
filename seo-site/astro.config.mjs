@@ -2,11 +2,22 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { remarkAffiliateUrl } from './remark-affiliate-url.mjs';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { lastmodFor } from './src/lib/freshness.mjs';
 
 // CCH-SEO-32: ids from the content collection, not a digit regex — /videos/2/ is pagination.
 const VIDEO_IDS = new Set(readdirSync('./src/content/videos').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)));
+
+// CCH-NOINDEX-01: pseo pages whose frontmatter says `noindex: true` stay out of the sitemap (URL is /<bucket>/<slug>/).
+const NOINDEX_PATHS = new Set(
+  readdirSync('./src/content/pseo').filter((f) => f.endsWith('.md')).flatMap((f) => {
+    const fm = readFileSync(`./src/content/pseo/${f}`, 'utf8').split('\n---')[0];
+    if (!/^noindex:\s*true\s*$/m.test(fm)) return [];
+    const bucket = (fm.match(/^bucket:\s*"?([^"\n]+?)"?\s*$/m) || [])[1];
+    const slug = (fm.match(/^slug:\s*"?([^"\n]+?)"?\s*$/m) || [])[1];
+    return bucket && slug ? [`/${bucket}/${slug}/`] : [];
+  }),
+);
 
 export default defineConfig({
   site: 'https://defycard.com',
@@ -38,6 +49,7 @@ export default defineConfig({
         !page.includes('/_') &&
         !/\/search\/?$/.test(page) &&
         !/\/404\/?$/.test(page) &&
+        !NOINDEX_PATHS.has(new URL(page).pathname) &&
         !VIDEO_IDS.has((page.match(/\/videos\/([^/]+)\/?$/) || [])[1]),
     }),
   ],

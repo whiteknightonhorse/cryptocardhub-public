@@ -21,7 +21,7 @@ from pipeline import dedup, fetch_topic, main as pipeline_main
 # (Y49: a gate that imports its threshold from the module it polices moves with
 # the mutation and stays green).
 COOLDOWN_DAYS = 21
-CONVERTING_PAGE_COUNT = 20
+CONVERTING_PAGE_COUNT = 19
 PRIORITY_BUCKETS = ("reviews", "faq", "geo", "help")
 
 _GENERATOR = Path(__file__).resolve().parents[2] / "scripts" / "pseo-generate.py"

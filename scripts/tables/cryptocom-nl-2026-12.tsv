@@ -1,0 +1,9 @@
+# CCH-ISSUERS-08 - ruling-33: Netherlands page states Crypto.com tier cashback as crypto.com/nl/cards (captured 2026-12-01).
+# cryptocom.rate.nl.{ruby_steel,jade_indigo,icy_rose,obsidian}_cashback = 1.5/2.5/3.5/4.5; FX-fee snapshot bullet removed (no figure written). 1 file, 7 literals, 8 replacements.
+Crypto.com card (up to 5% cashback)	Crypto.com card (up to 4.5% cashback)
+EUR450 12-month CRO staking, 2 % cashback	EUR450 12-month CRO staking, 1.5 % cashback
+EUR450 12-month CRO staking → **2 % cashback**	EUR450 12-month CRO staking → **1.5 % cashback**
+EUR4,500 12-month CRO staking → **3 % cashback**	EUR4,500 12-month CRO staking → **2.5 % cashback**
+EUR45,000 12-month CRO staking → **4 % cashback**	EUR45,000 12-month CRO staking → **3.5 % cashback**
+EUR450,000 12-month CRO staking → **5 % cashback**	EUR450,000 12-month CRO staking → **4.5 % cashback**
+, "**FX fee:** not itemized by either issuer — check current rates before signup"	

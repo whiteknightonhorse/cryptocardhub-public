@@ -1595,3 +1595,28 @@ def test_real_config_has_no_orphan_fact_source():
     # Red again when a fact's article leaves the issuer's collection.
     out = wr._collect_intel(_d(2026, 11, 24))
     assert [k for k in out if k.startswith("fact_source")] == []
+
+
+def test_unverified_cryptocom_availability_reaches_the_sent_text(monkeypatch):
+    body = _sent_text(monkeypatch, wr._collect_cryptocom_availability())
+    assert "ACTION REQUIRED" in body
+    assert ("Crypto.com availability for Georgia is expired since 2026-09-24 "
+            "(cryptocom.availability.us_states); the fallback CTA of "
+            "best-crypto-card-georgia is kept; re-verify (CCH-ISSUERS-10)") in body
+
+
+def test_no_unverified_cryptocom_availability_means_no_such_line(monkeypatch):
+    import cryptocom_claims
+    monkeypatch.setattr(cryptocom_claims, "unverified_slugs", lambda facts: {})
+    body = _sent_text(monkeypatch, wr._collect_cryptocom_availability())
+    assert "ACTION REQUIRED" not in body and "Crypto.com availability" not in body
+
+
+def test_collect_wires_unverified_cryptocom_availability_into_the_sent_text(tmp_path, monkeypatch):
+    """Dropping `out.update(_collect_cryptocom_availability())` from collect()
+    leaves the helper correct and unread; read the text at send()."""
+    monkeypatch.setattr(wr, "ROOT", tmp_path)
+    monkeypatch.setattr(wr, "_ga4_client", lambda: object())
+    report = wr.collect("2026-09-01", "2026-09-08")
+    body = _sent_text(monkeypatch, report)
+    assert "Crypto.com availability for Georgia is expired" in body

@@ -985,6 +985,24 @@ def _collect_intel(today: date | None = None) -> dict[str, Any]:
     return out
 
 
+def _collect_cryptocom_availability() -> dict[str, Any]:
+    """CCH-GATES-01 Law D: a Crypto.com availability fact that is not
+    publishable keeps its page's fallback CTA but must be re-verified; one
+    Missing per slug heads the sent text (never blocks it, Y57)."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        import cryptocom_claims
+        unverified = cryptocom_claims.unverified_slugs(cryptocom_claims.load_facts())
+    except Exception as exc:  # noqa: BLE001
+        return {"cryptocom_availability": Missing(
+            "cryptocom_availability", f"facts unreadable: {type(exc).__name__}: {str(exc)[:120]}")}
+    return {f"cryptocom_availability.{slug}": Missing(
+        f"cryptocom_availability.{slug}",
+        f"Crypto.com availability for {i['jurisdiction']} is {i['status']} since "
+        f"{i['verified_at']} ({i['fact_id']}); the fallback CTA of {slug} is kept; "
+        f"re-verify (CCH-ISSUERS-10)") for slug, i in unverified.items()}
+
+
 def _collect_page_updates() -> dict[str, Any]:
     """Fable 2026-09-14, A4 step 4 — the strengthen-existing-page channel.
 
@@ -1552,6 +1570,7 @@ def collect(since: str, until: str, dry_run: bool = False) -> dict[str, Any]:
     out.update(_collect_backup())
     out.update(_collect_dataset_mirrors())
     out["intel"] = _collect_intel()
+    out.update(_collect_cryptocom_availability())
     return out
 
 

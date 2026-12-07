@@ -517,6 +517,7 @@ def validate_intro(intro: str, variant: str) -> None:
 #
 # Unfreezing is a deliberate edit to this literal list, by a human, with a
 # reason. That is the point of it being a literal list.
+# 2026-12-01 CCH-ISSUERS-06 (operator yes, Fable q-1 ruling): gnosis-pay-review unfrozen and retired by 301 to /reviews/is-gnosis-pay-legit/ - its h1 states a status no issuer fact backs and the card stops on 20 December 2026. 19 slugs remain.
 FROZEN_SLUGS = frozenset({
     "best-crypto-card-india",
     "best-crypto-card-turkey",
@@ -534,7 +535,6 @@ FROZEN_SLUGS = frozenset({
     "crypto-card-with-cashback",
     "defi-crypto-card",
     "ether-fi-cash-review",
-    "gnosis-pay-review",
     "is-ether-fi-cash-safe",
     "is-redotpay-legit",
     "uphold-card-review",
@@ -877,6 +877,10 @@ def _redact_unbacked(text: str) -> str:
     return text
 
 
+FORECAST_RULE = (
+    "\n## No forecasts\nWe hold no fact about the plans of any issuer, regulator or network. Never write that a card, feature, currency, country, state, rule, fee or rate will, may or is expected to launch, expand, open, return, change or end. Never name a future quarter, half-year, year or date. Never write roadmap, pipeline, coming soon, check back, or tell the reader to wait, monitor announcements or bookmark a page. Never promise a DefyCard tool, template or feature. State what is true today and where the reader verifies it.\n"
+)
+
 def build_cached_system_prompt() -> str:
     """Concatenate skill content for prompt caching. Re-read each run so updates propagate."""
     parts = ["# DefyCard pSEO writer — cached context\n"]
@@ -917,12 +921,18 @@ def build_cached_system_prompt() -> str:
                      "never print a RedotPay figure that is not in the rows above.\n")
 
     # ONE allow-list: the same function G36 checks against (money_gate).
+    _allowed = money_gate.allowed_tokens()
     parts.append("\n## Money numbers you may print (G36 allow-list)\n"
                  "The ONLY numbers with a money unit you may print; anything else is "
                  "refused unread, whatever the skill excerpt above says. Where you "
                  "have no number, say where the reader looks it up. A tier- or "
-                 "currency-specific figure must sit next to its own tier or currency.\n"
-                 + ", ".join(money_gate.allowed_tokens()) + "\n")
+                 "currency-specific figure must sit next to its own tier or currency. A number "
+                 "marked \"(only in a sentence that names X)\" may be printed only in a "
+                 "sentence that names X.\n"
+                 + "Other issuers' numbers: " + ", ".join(t for t in _allowed if "(only" in t) + "\n"
+                 + "ether.fi and static numbers, usable anywhere: "
+                 + ", ".join(t for t in _allowed if "(only" not in t) + "\n")
+    parts.append(FORECAST_RULE)
 
     parts.append("\n## Competitor & marketing context (excerpts)\n")
     parts.append(_redact_unbacked(SKILL_COMPETITOR.read_text(encoding="utf-8")[:5000]))
@@ -967,7 +977,7 @@ def build_cached_system_prompt() -> str:
   "snapshot_bullets": ["**Cashback:** up to 3 %", "**FX fee:** 0 % USD/EUR, 1 % other", "**Issuance fee:** ...", "**Custody:** ...", "**Country availability:** ...", "**Last verified:** YYYY-MM-DD"],
   "body_markdown": "1200-2200 words of GitHub-flavoured Markdown using bucket-specific structure. NO markdown tables. >=1 callout (**Signal:**, **Risk:**, **Key metric:**, **Why it matters:**, **Watch:**, **Alternative:**) per H2 deep-dive section. Use <<IMAGE_0>>, <<IMAGE_1>>, <<IMAGE_2>> at safe section breaks. Use <<AFFILIATE_BUTTON>> at least twice (mid-article and bottom-line). Use <<AFFILIATE_URL>> for inline text links.",
   "long_context_paragraph": "string, 400-600 unique words distinct from body_markdown",
-  "what_to_watch": ["3-5 observable, time-bound, source-bound bullets"],
+  "what_to_watch": ["3-5 bullets, each naming one thing the reader verifies today and where (a fee, a limit, a list on the issuer's page); no forecast, no future date"],
   "bottom_line": ["3-4 wrap-up bullets including 'If you fit X profile, this card pays you back'"],
   "faq": [{"q": "string", "a": "40-80 word answer"}],
   "related_clusters": ["3-5 internal-link slugs (just slug, no URL)"],

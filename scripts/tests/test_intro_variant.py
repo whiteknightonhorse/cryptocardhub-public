@@ -120,9 +120,9 @@ def test_an_ordinary_page_is_not_frozen():
 
 
 def test_the_freeze_list_covers_every_converting_url():
-    """20 pSEO slugs; the 21st converting URL is `/`, which this generator
+    """19 pSEO slugs; the 21st converting URL is `/`, which this generator
     does not produce."""
-    assert len(pg.FROZEN_SLUGS) == 20
+    assert len(pg.FROZEN_SLUGS) == 19
     for slug in KNOWN_CONVERTERS:
         assert slug in pg.FROZEN_SLUGS
 

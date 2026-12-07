@@ -110,16 +110,66 @@ def current_tokens_by_jurisdiction(facts: list[dict[str, Any]]) -> dict[str, set
     return out
 
 
+# Law A: a "figure" is a percent, EUR/€ or $ amount. Compared after
+# normalisation (white space and thousands commas dropped, € -> EUR, trailing
+# zeros of a decimal dropped), so "1.5 %" == "1.5%" and "EUR4,500" == "EUR4500".
+FIGURE_RE = re.compile(
+    r"\d+(?:\.\d+)?\s?%|(?:EUR|€)\s?\d[\d,.]*|\$\s?\d[\d,.]*k?", re.IGNORECASE)
+_CURRENCY_RE = re.compile(r"(?:EUR|€)\s?\d[\d,.]*|\$\s?\d[\d,.]*k?", re.IGNORECASE)
+
+
+def _norm_fig(raw: str) -> str:
+    t = re.sub(r"\s", "", raw).replace("€", "EUR").replace(",", "").rstrip(".")
+    t = re.sub(r"^eur", "EUR", t, flags=re.IGNORECASE)
+    m = re.match(r"^(\D*)([\d.]+)(\D*)$", t)
+    if not m:
+        return t
+    num = m.group(2).rstrip("0").rstrip(".") if "." in m.group(2) else m.group(2)
+    return f"{m.group(1)}{num}{m.group(3)}"
+
+
+def figures_in(unit: str) -> list[str]:
+    return [m.group(0) for m in FIGURE_RE.finditer(unit)]
+
+
+def _num(v: Any) -> str:
+    return str(int(v)) if float(v).is_integer() else str(v)
+
+
 def _tokens_for_fact(fact: dict[str, Any]) -> set[str]:
-    tokens: set[str] = set()
+    """Law B: the value with its unit, every EUR/$ amount in any string of
+    applies_to, and a numeric `*_eur` / `*_usd` key as EUR<n> / $<n>."""
+    raw: set[str] = set()
     value, unit = fact.get("value"), fact.get("unit")
-    if isinstance(value, (int, float)) and unit == "%":
-        v = int(value) if float(value).is_integer() else value
-        tokens.add(f"{v}%")
-    fee = (fact.get("applies_to") or {}).get("fee") or ""
-    for m in re.finditer(r"(?:EUR|\$)\d[\d,]*", fee):
-        tokens.add(m.group(0))
-    return tokens
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if unit == "%":
+            raw.add(f"{_num(value)}%")
+        elif unit == "EUR":
+            raw.add(f"EUR{_num(value)}")
+        elif unit == "USD":
+            raw.add(f"${_num(value)}")
+    for k, v in (fact.get("applies_to") or {}).items():
+        strings = v if isinstance(v, list) else [v]
+        for sv in strings:
+            if isinstance(sv, str):
+                raw.update(m.group(0) for m in _CURRENCY_RE.finditer(sv))
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            if k.endswith("_eur"):
+                raw.add(f"EUR{_num(v)}")
+            elif k.endswith("_usd"):
+                raw.add(f"${_num(v)}")
+    return {_norm_fig(t) for t in raw}
+
+
+def unbacked_figures(unit: str, tokens: set[str]) -> list[str]:
+    """The ONE decision both G45 and G46 call: every figure of `unit` that is
+    not equal to a current token. A unit with no figure at all falls back to
+    the old rule (some token must occur in it), reported with figure ""."""
+    tokens = {_norm_fig(t) for t in tokens}
+    figs = figures_in(unit)
+    if not figs:
+        return [] if any(_token_in_sentence(t, unit) for t in tokens) else [""]
+    return [_norm_fig(f) for f in figs if _norm_fig(f) not in tokens]
 
 
 def _token_in_sentence(tok: str, sentence: str) -> bool:
@@ -142,22 +192,43 @@ def _token_in_sentence(tok: str, sentence: str) -> bool:
     ) is not None
 
 
+def availability_state(fact: dict[str, Any] | None) -> str:
+    """The fact's value, unless its status is not publishable: then
+    "unverified" (neither "available" nor a reroute)."""
+    if fact is None:
+        return "not stated"
+    return fact["value"] if fact["status"] in fl.PUBLISHABLE_STATUS else "unverified"
+
+
 def reroute_slugs(facts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """slug -> {jurisdiction, value, reason} for every page whose jurisdiction
     is NOT "available" (ruling-3 Q9.2: "not available" or "not stated" both
-    reroute)."""
+    reroute). An unverified fact neither keeps nor reroutes: see unverified_slugs."""
     avail = availability_by_jurisdiction(facts)
     out: dict[str, dict[str, Any]] = {}
     for slug, jurisdiction in PAGE_JURISDICTIONS.items():
         fact = avail.get(jurisdiction)
-        value = fact["value"] if fact else "not stated"
-        if value != "available":
-            out[slug] = {"jurisdiction": jurisdiction, "value": value,
+        state = availability_state(fact)
+        if state not in ("available", "unverified"):
+            out[slug] = {"jurisdiction": jurisdiction, "value": state,
                         "source_url": fact["source_url"] if fact else ""}
     return out
 
 
-_CRYPTOCOM_MENTION = re.compile(r"crypto\.?com|\bCRO\b", re.IGNORECASE)
+def unverified_slugs(facts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """slug -> {jurisdiction, fact_id, status, verified_at} for every page whose
+    availability fact is not publishable (expired/disputed/...)."""
+    avail = availability_by_jurisdiction(facts)
+    out: dict[str, dict[str, Any]] = {}
+    for slug, jurisdiction in PAGE_JURISDICTIONS.items():
+        fact = avail.get(jurisdiction)
+        if fact is not None and availability_state(fact) == "unverified":
+            out[slug] = {"jurisdiction": jurisdiction, "fact_id": fact["id"],
+                         "status": fact["status"], "verified_at": str(fact["verified_at"])}
+    return out
+
+
+_CRYPTOCOM_MENTION = fl.brand_re("cryptocom")  # M2: the one table of brand names
 # ruby/jade/CRO-stake/$4k are Crypto.com's own vocabulary (no other card in
 # this corpus uses CRO or those tier names); "% cashback" alone is generic
 # to every card on these pages (ether.fi, RedotPay, Bybit all use it), so
@@ -179,11 +250,10 @@ def scan_page_claims(slug: str, text: str, current_tokens: set[str]) -> list[dic
                    if name not in _REQUIRES_BRAND_MENTION or _CRYPTOCOM_MENTION.search(sentence)]
         if not matched:
             continue
-        backed = any(_token_in_sentence(tok, sentence) for tok in current_tokens)
-        if backed:
-            continue
         snippet = sentence.strip().replace("\n", " ")[:180]
-        findings.append({"slug": slug, "keywords": ",".join(matched), "snippet": snippet})
+        for fig in unbacked_figures(sentence, current_tokens):
+            findings.append({"slug": slug, "keywords": ",".join(matched),
+                             "figure": fig, "snippet": snippet})
     return findings
 
 
@@ -255,8 +325,8 @@ def _scan_units(text: str) -> list[str]:
 # name more than one brand and produce more than one finding).
 BRAND_PATTERNS: list[tuple[str | None, re.Pattern[str]]] = [
     ("cryptocom", _CRYPTOCOM_MENTION),
-    ("etherfi", re.compile(r"ether\.?fi", re.IGNORECASE)),
-    ("plasma", re.compile(r"\bplasma\b", re.IGNORECASE)),
+    ("etherfi", fl.brand_re("etherfi")),
+    ("plasma", fl.brand_re("plasma")),
     (None, re.compile(r"redotpay|bybit|wirex", re.IGNORECASE)),
 ]
 
@@ -285,15 +355,19 @@ def scan_all_brand_claims(slug: str, text: str, jurisdiction: str,
         if not MONEY_RE.search(sentence):
             continue
         snippet = sentence.strip().replace("\n", " ")[:180]
-        for brand, rx in BRAND_PATTERNS:
-            if not rx.search(sentence):
-                continue
-            if brand is None:
-                findings.append({"slug": slug, "brand": "redotpay/bybit/wirex", "snippet": snippet})
-                continue
-            tokens = tokens_by_brand.get(brand, set())
-            if not any(_token_in_sentence(tok, sentence) for tok in tokens):
-                findings.append({"slug": slug, "brand": brand, "snippet": snippet})
+        named = [brand for brand, rx in BRAND_PATTERNS if rx.search(sentence)]
+        if None in named:
+            findings.append({"slug": slug, "brand": "redotpay/bybit/wirex",
+                             "figure": "", "snippet": snippet})
+        facts_brands = [b for b in named if b is not None]
+        if not facts_brands:
+            continue
+        tokens: set[str] = set()
+        for b in facts_brands:
+            tokens |= tokens_by_brand.get(b, set())
+        for fig in unbacked_figures(sentence, tokens):
+            findings.append({"slug": slug, "brand": "/".join(facts_brands),
+                             "figure": fig, "snippet": snippet})
     return findings
 
 
@@ -343,7 +417,7 @@ def render_markdown(report_date: str, facts: list[dict[str, Any]]) -> str:
     lines.append("|---|---|---|")
     for slug, jurisdiction in PAGE_JURISDICTIONS.items():
         fact = avail.get(jurisdiction)
-        value = fact["value"] if fact else "not stated"
+        value = availability_state(fact)
         url = fact["source_url"] if fact else ""
         lines.append(f"| {jurisdiction} ({slug}) | {value} | {url} |")
     lines.append("")
@@ -362,7 +436,7 @@ def render_markdown(report_date: str, facts: list[dict[str, Any]]) -> str:
         lines.append(f"### {slug}")
         lines.append("")
         for f in findings:
-            lines.append(f"- `{f['keywords']}`: {f['snippet']!r}")
+            lines.append(f"- `{f['keywords']}` [{f['figure']}]: {f['snippet']!r}")
         lines.append("")
     lines.append(f"**{total_claims} unbacked claim(s) found across {len(PAGE_JURISDICTIONS)} pages.**")
     lines.append("")
@@ -378,6 +452,16 @@ def render_markdown(report_date: str, facts: list[dict[str, Any]]) -> str:
             f"see logs/partners/r6-candidates-*.md for candidates")
     lines.append("")
 
+    lines.append("## UNVERIFIED AVAILABILITY")
+    lines.append("")
+    unverified = unverified_slugs(facts)
+    if not unverified:
+        lines.append("None — every availability fact is publishable.")
+    for slug, info in sorted(unverified.items()):
+        lines.append(f"- {slug}: {info['jurisdiction']} is {info['status']} since "
+                     f"{info['verified_at']} ({info['fact_id']}); fallback CTA kept, re-verify")
+    lines.append("")
+
     lines.append("## G46 — every tracked brand, all 7 pages (money figure without a current fact)")
     lines.append("")
     g46 = scan_g46_all_pages()
@@ -385,7 +469,7 @@ def render_markdown(report_date: str, facts: list[dict[str, Any]]) -> str:
         lines.append("None — every money figure on all 7 pages is backed by a current fact.")
     else:
         for f in g46:
-            lines.append(f"- {f['slug']} [{f['brand']}]: {f['snippet']!r}")
+            lines.append(f"- {f['slug']} [{f['brand']} {f['figure']}]: {f['snippet']!r}")
     lines.append("")
     lines.append(f"**{len(g46)} G46 unbacked claim(s) found across {len(PAGE_JURISDICTIONS)} pages.**")
     lines.append("")
@@ -402,8 +486,9 @@ def write_outputs(report_date: str | None = None) -> tuple[Path, Path]:
     md_path.write_text(render_markdown(report_date, facts), encoding="utf-8")
     json_path.write_text(json.dumps({
         "date": report_date,
-        "availability": {j: f["value"] for j, f in availability_by_jurisdiction(facts).items()},
+        "availability": {j: availability_state(f) for j, f in availability_by_jurisdiction(facts).items()},
         "reroute": reroute_slugs(facts),
+        "unverified": unverified_slugs(facts),
         "g46_unbacked_claims": len(scan_g46_all_pages()),
     }, indent=2), encoding="utf-8")
     return md_path, json_path
